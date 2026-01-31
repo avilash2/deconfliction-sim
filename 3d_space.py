@@ -42,12 +42,10 @@ class RobotSimulation3D:
         self.frames = min(len(self.traj1), len(self.traj2))
         self.time = np.arange(self.frames) * self.DT
 
-        # -----------------------------
-        # Conflict resolution state  ✅ FIX
-        # -----------------------------
+        # Conflict resolution state
         self.pause_robot2 = False
         self.pause_counter = 0
-        self.PAUSE_STEPS = int(0.5 / self.DT)  # 0.5 sec pause
+        self.PAUSE_STEPS = int(0.5 / self.DT)
         self.conflict_detected = False
 
         self._init_plot()
@@ -68,10 +66,8 @@ class RobotSimulation3D:
     def _init_plot(self):
         self.path1, = self.ax.plot([], [], [], 'r-', label="Robot 1 (High Priority)")
         self.path2, = self.ax.plot([], [], [], 'g-', label="Robot 2 (Yielding)")
-
         self.robot1, = self.ax.plot([], [], [], 'ro')
         self.robot2, = self.ax.plot([], [], [], 'go')
-
         self.sphere1 = None
         self.sphere2 = None
 
@@ -88,38 +84,86 @@ class RobotSimulation3D:
         z = c[2] + r*np.cos(v)
         return self.ax.plot_surface(x, y, z, alpha=0.25, color=color)
 
-    # -----------------------------
-    # Conflict Resolution
-    # -----------------------------
-    def resolve_conflict(self, frame_idx):
+    # =========================================================
+    # 🔒 Conflict detection & resolution API (YOUR FUNCTIONS)
+    # =========================================================
+    
+    # Spatial check
+    def spatial_check(self, frame_idx):
         p1 = self.traj1[frame_idx]
         p2 = self.traj2[frame_idx]
+        return self.distance(p1, p2) <= 2 * self.SAFETY_RADIUS
 
-        if self.distance(p1, p2) <= 2 * self.SAFETY_RADIUS:
-            self.conflict_detected = True
+    # Temporal check
+    def temporal_check(self, frame_idx, time_tolerance=0.0):
+        t1 = self.time[frame_idx]
+        t2 = self.time[frame_idx]
+        return abs(t1 - t2) <= time_tolerance
+
+    # Conflict resolution
+    def resolve_conflict(self, frame_idx):
+        if not self.spatial_check(frame_idx):
+            return None
+
+        if not self.temporal_check(frame_idx):
+            return None
+
+        # Trigger pause only once
+        if not self.conflict_detected:
             self.pause_robot2 = True
             self.pause_counter = 0
+            self.conflict_detected = True
+
+            p1 = self.traj1[frame_idx]
+            p2 = self.traj2[frame_idx]
+
+            conflict_info = {
+                "time": self.time[frame_idx],
+                "location": (p1 + p2) / 2,
+                "distance": self.distance(p1, p2),
+                "priority_robot": "Robot 1",
+                "yielding_robot": "Robot 2",
+                "resolution": "Robot 2 paused (temporal separation)"
+            }
 
             print("\n🚨 CONFLICT DETECTED 🚨")
-            print(f"Time     : {self.time[frame_idx]:.2f}s")
-            print(f"Location : {(p1 + p2) / 2}")
-            print("Resolution: Robot 2 paused (priority-based)")
+            for k, v in conflict_info.items():
+                print(f"{k}: {v}")
 
-            self.ax.scatter(*((p1 + p2) / 2), c='red', s=150, marker='X')
+            self.ax.scatter(*conflict_info["location"],
+                            c='red', s=150, marker='X')
+
+            return conflict_info
+
+        return None
+
+    # Mission query
+    def query_mission(self, frame_idx):
+        conflict = self.resolve_conflict(frame_idx)
+
+        if conflict:
+            return {
+                "status": "conflict_detected",
+                "details": conflict
+            }
+
+        return {
+            "status": "clear",
+            "details": None
+        }
 
     # -----------------------------
     # Animation Update
     # -----------------------------
     def update(self, frame):
 
-        # Trigger conflict resolution once  ✅ FIX
-        if not self.conflict_detected:
-            self.resolve_conflict(frame)
+        # Query mission status
+        self.query_mission(frame)
 
-        # Robot 1 (always moves)
+        # Robot 1 always moves
         p1 = self.traj1[frame]
 
-        # Robot 2 (may pause)
+        # Robot 2 may pause
         if self.pause_robot2:
             p2 = self.traj2[frame - 1] if frame > 0 else self.traj2[0]
             self.pause_counter += 1
@@ -137,7 +181,7 @@ class RobotSimulation3D:
         self.path2.set_data(self.traj2[:frame, 0], self.traj2[:frame, 1])
         self.path2.set_3d_properties(self.traj2[:frame, 2])
 
-        # Update robot markers
+        # Update robots
         self.robot1.set_data([p1[0]], [p1[1]])
         self.robot1.set_3d_properties([p1[2]])
 
@@ -175,8 +219,8 @@ if __name__ == "__main__":
 
     Grid3D().draw(ax)
 
-    wp1 = np.array([[1,1,1],[3,2,2],[5,4,3],[7,6,5],[9,8,7]]) #np.array([[0, 5, 0], [5, 5, 0], [10, 5, 0]])
-    wp2 = np.array([[9,1,7],[7,3,5],[5,4,3],[3,6,2],[1,8,1]]) # np.array([[0, 0, 0], [5, 0, 0], [10, 0, 0]])
+    wp1 = np.array([[0, 5, 0], [5, 5, 0], [10, 5, 0]])  #np.array([[1,1,1],[3,2,2],[5,4,3],[7,6,5],[9,8,7]]) 
+    wp2 = np.array([[0, 0, 0], [5, 0, 0], [10, 0, 0]])  #np.array([[9,1,7],[7,3,5],[5,4,3],[3,6,2],[1,8,1]]) 
 
     sim = RobotSimulation3D(ax, wp1, wp2)
 
