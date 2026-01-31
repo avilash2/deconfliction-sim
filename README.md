@@ -1,99 +1,68 @@
-Setup & Execution Instructions
-1. Prerequisites
+🛸 Drone Conflict Detection & Resolution Simulation (3D)
 
-Make sure your system has the following installed:
+This project simulates multiple drones navigating 3D space, detects spatial–temporal conflicts, and resolves them using a priority-based temporal separation strategy.
+It also provides 3D visualization of trajectories, safety buffers, and conflict points.
 
-Python: 3.8 or higher
+📌 Features
 
-pip (Python package manager)
+3D grid-based environment
 
-A system with GUI support (required for Matplotlib animations)
+Waypoint-based drone missions
 
-Check versions:
+Spatial conflict detection using safety radius
 
-python3 --version
-pip3 --version
+Temporal overlap validation
 
-2. Required Python Libraries
+Priority-based conflict resolution (pause/yield)
 
-Install the required dependencies using pip:
+Real-time 3D animation with conflict highlighting
 
-pip3 install numpy matplotlib
+Extensible design (ROS2-friendly architecture)
 
+🧱 Project Structure
+drone-conflict-sim/
+├── 3d_space.py        # Main simulation script
+├── README.md          # Project documentation
+└── requirements.txt   # Python dependencies (optional)
 
-⚠️ If you are using a virtual environment (recommended), activate it before installing.
+⚙️ Requirements
 
-3. File Structure
+Python 3.8+
 
-Ensure your project directory looks like this:
+pip
 
-drone-conflict-simulation/
-├── 3d_space.py
-├── README.md
-└── Reflection_and_Justification_Drone_Conflict_System.pdf
-
-4. Running the Simulation
-
-Navigate to the project directory:
-
-cd drone-conflict-simulation
+Required Python Libraries
+pip install numpy matplotlib
 
 
-Run the script:
+(Optional but recommended)
 
+pip install scipy
+
+🚀 How to Run the Simulation
+1️⃣ Clone the Repository
+git clone https://github.com/<your-username>/drone-conflict-sim.git
+cd drone-conflict-sim
+
+2️⃣ Run the Simulation Script
 python3 3d_space.py
 
-5. What Happens When You Run It
 
-A 3D grid space is rendered
+or (if Python 3 is default)
 
-Two drones move along predefined waypoint trajectories
+python 3d_space.py
 
-Safety spheres around each drone visualize minimum separation distance
 
-Spatial + temporal conflict checks are evaluated in real time
+🛠 Configuration Options
+Waypoints
 
-If a conflict occurs:
-
-The collision location is marked ❌
-
-Time, distance, and involved drones are printed to the terminal
-
-Example console output:
-
-🚨 CONFLICT DETECTED 🚨
-Time     : 3.25s
-Location : [5. 4. 3.]
-Distance : 0.62
-
-6. Stopping the Simulation
-
-Close the Matplotlib window OR
-
-Press Ctrl + C in the terminal
-
-7. Modifying Missions
-
-You can change drone missions by editing the waypoint arrays in 3d_space.py:
+Edit these in 3d_space.py:
 
 wp1 = np.array([[1,1,1],[3,2,2],[5,4,3],[7,6,5],[9,8,7]])
 wp2 = np.array([[9,1,7],[7,3,5],[5,4,3],[3,6,2],[1,8,1]])
 
+Safety Radius
+RobotSimulation3D(ax, wp1, wp2, safety_radius=0.8)
 
-Each waypoint is:
-
-[x, y, z]
-
-8. Common Issues & Fixes
-
-Animation warning
-
-Animation was deleted without rendering anything
-
-
-✔ Already handled by assigning animation to anim
-
-Matplotlib version issues
-
-pip3 install --upgrade matplotlib
-
+Pause Duration (Conflict Resolution)
+self.PAUSE_STEPS = int(0.5 / self.DT)  # seconds
